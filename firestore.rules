@@ -1,0 +1,67 @@
+/**
+ * @file Firebase Security Rules for ExpensePilot.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles. Each user can only
+ * read and write their own profile data.
+ *
+ * Data Structure:
+ * All user data is stored under `/users/{userId}`, where `{userId}` is the Firebase Auth UID.
+ *
+ * Key Security Decisions:
+ * - Users can only manage their own profiles.
+ * - No public listing of users is allowed.
+ *
+ * Denormalization for Authorization:
+ * The 'id' field within the `/users/{userId}` document must match the `{userId}` path parameter. This ensures path and data consistency.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user can create their profile if the UID matches the document ID.
+     * @allow (get, update, delete) Authenticated user can read/write their own profile.
+     * @deny (create) If the user ID in the document doesn't match the authenticated user's ID.
+     * @deny (get, list, update, delete) If the user is not authenticated, or tries to access another user's profile.
+     * @principle Enforces document ownership; only the authenticated user can manage their own profile.
+     */
+    match /users/{userId} {
+      // Helper function to check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the authenticated user is the owner of the document.
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the authenticated user is the existing owner of the document.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Allow a user to create their own profile if the userId matches their auth.uid.
+      allow create: if isSignedIn()
+                   && isOwner(userId)
+                   && request.resource.data.id == userId;
+
+      // Allow reading a user's own profile.
+      allow get: if isSignedIn()
+                  && isOwner(userId);
+
+      // Allow listing is denied
+      allow list: if false;
+
+      // Allow updating a user's own profile. The 'id' field is immutable.
+      allow update: if isExistingOwner(userId)
+                    && request.resource.data.id == resource.data.id;
+
+      // Allow deleting a user's own profile.
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

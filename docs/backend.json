@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the ExpensePilot application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (Admin, Manager, Employee)."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "role"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. The 'userId' parameter is the unique identifier for each user document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Given the simple user management requirements and the need for a mock authentication system, the data structure will focus on storing user data in a straightforward manner. The key principle is to support potential role-based access control in the future. Since the initial implementation only involves mock authentication and no collaborative features, complex membership maps or denormalization are not necessary. We prioritize a simple, scalable structure that can be easily extended as the application evolves.\n\nThe chosen structure uses a `users` collection to store user profiles. While direct role assignments within the user document are acceptable for the initial mock authentication setup, it's designed with the understanding that future role management may require a separate role-based access control mechanism (e.g., a dedicated `roles` collection). However, given the hackathon context and the emphasis on mock authentication, the simplest approach is preferred.\n\nThis structure supports QAPs as all documents within the `users` collection have the same security posture. Authorization Independence is maintained as each user document is self-contained and doesn't rely on parent document data for access control decisions."
+  }
+}
