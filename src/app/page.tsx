@@ -2,14 +2,13 @@
 
 import { useUser, useAuth as useFirebaseAuth } from "@/firebase";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Rocket, LogOut } from "lucide-react";
 
 import AdminDashboard from "@/components/role-views/admin-dashboard";
 import ManagerDashboard from "@/components/role-views/manager-dashboard";
 import EmployeeDashboard from "@/components/role-views/employee-dashboard";
-import { AuthForm } from "@/components/auth/auth-form";
-import { useState } from "react";
+import Link from "next/link";
+
 
 const RoleSpecificDashboard = () => {
   // In a real app, you'd get the user's role from their profile in Firestore.
@@ -18,21 +17,20 @@ const RoleSpecificDashboard = () => {
 };
 
 const AuthScreen = () => {
-  const [showLogin, setShowLogin] = useState(true);
-
   return (
-    <div className="w-full max-w-sm">
+    <div className="w-full max-w-sm text-center">
       <div className="flex justify-center items-center mb-4">
         <Rocket className="h-12 w-12 text-primary" />
       </div>
       <h1 className="text-3xl font-bold text-center mb-2">ExpensePilot</h1>
       <p className="text-center text-muted-foreground mb-6">Your adventure in expense management begins here.</p>
       
-      {showLogin ? <AuthForm /> : <AuthForm isSignUp />}
-
-      <div className="text-center mt-4">
-        <Button variant="link" onClick={() => setShowLogin(!showLogin)}>
-          {showLogin ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
+      <div className="flex flex-col gap-4">
+        <Button asChild>
+          <Link href="/signin">Sign In</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/signup">Sign Up</Link>
         </Button>
       </div>
     </div>
