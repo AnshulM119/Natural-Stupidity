@@ -14,22 +14,20 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { initiateEmailSignIn, initiateEmailSignUp } from "@/firebase/non-blocking-login";
 import { useAuth } from "@/firebase";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
 });
 
-type AuthFormProps = {
-  isSignUp?: boolean;
-};
-
-export function AuthForm({ isSignUp = false }: AuthFormProps) {
+export function AuthForm() {
   const auth = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,11 +39,12 @@ export function AuthForm({ isSignUp = false }: AuthFormProps) {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      if (isSignUp) {
-        initiateEmailSignUp(auth, values.email, values.password);
-      } else {
-        initiateEmailSignIn(auth, values.email, values.password);
-      }
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: "Signed In",
+        description: "Welcome back!",
+      });
+      router.push("/");
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -58,8 +57,8 @@ export function AuthForm({ isSignUp = false }: AuthFormProps) {
   return (
     <Card>
         <CardHeader>
-            <CardTitle>{isSignUp ? "Create an account" : "Welcome back"}</CardTitle>
-            <CardDescription>{isSignUp ? "Enter your email and password to sign up." : "Sign in to continue."}</CardDescription>
+            <CardTitle>Welcome back</CardTitle>
+            <CardDescription>Sign in to continue.</CardDescription>
         </CardHeader>
         <CardContent>
             <Form {...form}>
@@ -90,8 +89,8 @@ export function AuthForm({ isSignUp = false }: AuthFormProps) {
                     </FormItem>
                 )}
                 />
-                <Button type="submit" className="w-full">
-                {isSignUp ? "Sign Up" : "Sign In"}
+                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                  {form.formState.isSubmitting ? "Signing In..." : "Sign In"}
                 </Button>
             </form>
             </Form>

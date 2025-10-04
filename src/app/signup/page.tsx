@@ -14,8 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { initiateEmailSignUp } from "@/firebase/non-blocking-login";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import {
   Card,
   CardContent,
@@ -33,6 +32,9 @@ import {
 import { countries } from "@/lib/countries";
 import Link from "next/link";
 import { Rocket } from "lucide-react";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
+import { useRouter } from "next/navigation";
 
 const formSchema = z
   .object({
@@ -49,7 +51,9 @@ const formSchema = z
 
 export default function SignUpPage() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -62,18 +66,40 @@ export default function SignUpPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!firestore) {
+        toast({
+            variant: "destructive",
+            title: "Sign-up Error",
+            description: "Firestore is not available.",
+        });
+        return;
+    }
     try {
-      initiateEmailSignUp(auth, values.email, values.password);
-      // Here you would typically also save the user's name and country
-      // to your database (e.g., Firestore) along with their role.
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      const [firstName, ...lastName] = values.name.split(' ');
+      
+      // Save user profile to Firestore
+      const userRef = doc(firestore, "users", user.uid);
+      await setDoc(userRef, {
+        id: user.uid,
+        email: values.email,
+        firstName: firstName,
+        lastName: lastName.join(' '),
+        role: "Admin", // Defaulting to Admin for this signup form
+      }, { merge: true });
+
       toast({
         title: "Account created!",
-        description: "You can now sign in.",
+        description: "You've been successfully signed up.",
       });
+      router.push("/");
+
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Authentication Error",
+        title: "Sign-up Error",
         description: error.message,
       });
     }
@@ -172,8 +198,8 @@ export default function SignUpPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full">
-                  Signup
+                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                  {form.formState.isSubmitting ? "Signing up..." : "Signup"}
                 </Button>
               </form>
             </Form>

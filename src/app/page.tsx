@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser, useAuth as useFirebaseAuth } from "@/firebase";
+import { useUser, useAuth as useFirebaseAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Rocket, LogOut } from "lucide-react";
 
@@ -8,12 +8,38 @@ import AdminDashboard from "@/components/role-views/admin-dashboard";
 import ManagerDashboard from "@/components/role-views/manager-dashboard";
 import EmployeeDashboard from "@/components/role-views/employee-dashboard";
 import Link from "next/link";
+import { doc } from "firebase/firestore";
 
 
 const RoleSpecificDashboard = () => {
-  // In a real app, you'd get the user's role from their profile in Firestore.
-  // For now, we'll just show the employee dashboard as a default.
-  return <EmployeeDashboard />;
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<{role: string}>(userDocRef);
+
+  if (isProfileLoading) {
+    return <div className="flex justify-center items-center"><Rocket className="h-12 w-12 text-primary animate-pulse" /></div>;
+  }
+
+  if (!userProfile) {
+    // This could happen if the user document hasn't been created yet
+    return <EmployeeDashboard />;
+  }
+
+  switch (userProfile.role) {
+    case "Admin":
+      return <AdminDashboard />;
+    case "Manager":
+      return <ManagerDashboard />;
+    case "Employee":
+    default:
+      return <EmployeeDashboard />;
+  }
 };
 
 const AuthScreen = () => {
